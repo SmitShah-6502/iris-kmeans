@@ -1,23 +1,17 @@
-FROM python:3.10-slim
+FROM python:3.9-slim
 
-# Set work directory
 WORKDIR /app
+COPY senti.py /app
 
-# Install required OS packages
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    && apt-get clean
-
-# Copy project files
-COPY requirements.txt .
-COPY src/app.py .
-#COPY app.py .
+RUN apt-get update && apt-get install -y gcc && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir streamlit pandas matplotlib wordcloud nrclex nltk textblob
 
-# Expose default Streamlit port
+# Download corpora for TextBlob & NLTK
+RUN python -m textblob.download_corpora
+RUN python -m nltk.downloader stopwords
+
 EXPOSE 8501
 
-# Run the Streamlit app
-CMD ["streamlit", "run", "app.py", "--server.enableCORS=false"]
+CMD ["streamlit", "run", "senti.py", "--server.enableCORS=false", "--server.port=8501", "--server.address=0.0.0.0"]
